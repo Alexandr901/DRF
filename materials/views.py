@@ -1,66 +1,6 @@
 from rest_framework import viewsets, generics
-from django.http import HttpResponse
 from .models import Course, Lesson
 from .serializers import CourseSerializer, LessonSerializer
-
-
-def home(request):
-    """
-    Домашняя страница API.
-
-    Отображает информацию о доступных эндпоинтах и ссылки для навигации.
-
-    Args:
-        request (HttpRequest): Объект запроса
-
-    Returns:
-        HttpResponse: HTML-страница с информацией об API
-    """
-    html = """
-    <html>
-        <head>
-            <title>LMS API</title>
-            <style>
-                body { font-family: Arial, sans-serif; margin: 40px; }
-                .container { max-width: 800px; margin: 0 auto; }
-                .endpoint { background: #f5f5f5; padding: 10px; margin: 10px 0; border-left: 4px solid #007cba; }
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <h1>🚀 LMS API Server</h1>
-                <p>Добро пожаловать в систему управления обучением (LMS)</p>
-
-                <h2>📚 Доступные эндпоинты:</h2>
-
-                <div class="endpoint">
-                    <strong>GET/POST</strong> <code>/api/courses/</code> - Список курсов и создание нового
-                </div>
-
-                <div class="endpoint">
-                    <strong>GET/PUT/DELETE</strong> <code>/api/courses/1/</code> - Получение, обновление, удаление курса
-                </div>
-
-                <div class="endpoint">
-                    <strong>GET/POST</strong> <code>/api/lessons/</code> - Список уроков и создание нового
-                </div>
-
-                <div class="endpoint">
-                    <strong>GET/PUT/DELETE</strong> <code>/api/lessons/1/</code> - Получение, обновление, удаление урока
-                </div>
-
-                <h2>🔗 Полезные ссылки:</h2>
-                <ul>
-                    <li><a href="/api/">API Root</a></li>
-                    <li><a href="/admin/">Админ панель</a></li>
-                    <li><a href="/api/courses/">Список курсов</a></li>
-                    <li><a href="/api/lessons/">Список уроков</a></li>
-                </ul>
-            </div>
-        </body>
-    </html>
-    """
-    return HttpResponse(html)
 
 
 class CourseViewSet(viewsets.ModelViewSet):

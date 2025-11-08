@@ -1,25 +1,25 @@
+"""
+Главная URL конфигурация для проекта LMS.
+
+Содержит маршруты для:
+- Административной панели Django
+- API эндпоинтов
+- Медиа файлов в режиме разработки
+"""
+
 from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
-from django.http import HttpResponse
-
-def home(request):
-    return HttpResponse("""
-        <h1>LMS API Server</h1>
-        <p>Добро пожаловать! API доступно по следующим адресам:</p>
-        <ul>
-            <li><a href="/api/courses/">/api/courses/</a> - Курсы</li>
-            <li><a href="/api/lessons/">/api/lessons/</a> - Уроки</li>
-            <li><a href="/admin/">/admin/</a> - Админка</li>
-        </ul>
-    """)
+from django.views.generic import RedirectView
 
 urlpatterns = [
-    path('', home),
-    path('admin/', admin.site.urls),
-    path('api/', include('materials.urls')),
+    # Редирект с корня на API
+    path('', RedirectView.as_view(url='/api/', permanent=False)),
+    path('admin/', admin.site.urls),  # Административная панель
+    path('api/', include('materials.urls')),  # API маршруты
 ]
 
+# Обслуживание медиа файлов в режиме разработки
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

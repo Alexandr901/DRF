@@ -1,11 +1,16 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from .models import User
-from .forms import CustomUserCreationForm, CustomUserChangeForm
 
+
+@admin.register(User)
 class CustomUserAdmin(UserAdmin):
-    add_form = CustomUserCreationForm
-    form = CustomUserChangeForm
+    """
+    Административный интерфейс для кастомной модели пользователя.
+
+    Настраивает отображение и редактирование пользователей в админке Django.
+    """
+
     model = User
     list_display = ('email', 'first_name', 'last_name', 'phone', 'city', 'is_staff')
     list_filter = ('is_staff', 'is_active', 'city')
@@ -19,9 +24,7 @@ class CustomUserAdmin(UserAdmin):
         (None, {
             'classes': ('wide',),
             'fields': ('email', 'password1', 'password2', 'is_staff', 'is_active')}
-        ),
+         ),
     )
     search_fields = ('email', 'first_name', 'last_name')
     ordering = ('email',)
-
-admin.site.register(User, CustomUserAdmin)

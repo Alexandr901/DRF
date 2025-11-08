@@ -5,6 +5,7 @@
 __pycache__/
 db.sqlite3
 media/
+staticfiles/
 
 # Environment
 .env
@@ -19,3 +20,11 @@ venv/
 # OS
 .DS_Store
 Thumbs.db
+
+# Database
+*.db
+*.sqlite3
+
+# Backups
+*.backup
+*.bak
