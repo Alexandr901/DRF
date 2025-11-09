@@ -20,14 +20,28 @@ class CourseSerializer(serializers.ModelSerializer):
     Сериализатор для модели Course.
 
     Обеспечивает преобразование объектов Course в JSON и обратно.
-    Включает все поля модели и связанные уроки.
+    Включает все поля модели, связанные уроки и количество уроков.
 
     Attributes:
         lessons (LessonSerializer): Список уроков, связанных с курсом (read-only)
+        lessons_count (SerializerMethodField): Количество уроков в курсе (read-only)
     """
 
     lessons = LessonSerializer(many=True, read_only=True)
+    lessons_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Course
-        fields = '__all__'
+        fields = ['id', 'title', 'preview', 'description', 'lessons_count', 'lessons']
+
+    def get_lessons_count(self, obj):
+        """
+        Возвращает количество уроков в курсе.
+
+        Args:
+            obj (Course): Объект курса
+
+        Returns:
+            int: Количество уроков в курсе
+        """
+        return obj.lessons.count()

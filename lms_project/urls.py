@@ -17,7 +17,8 @@ urlpatterns = [
     # Редирект с корня на API
     path('', RedirectView.as_view(url='/api/', permanent=False)),
     path('admin/', admin.site.urls),  # Административная панель
-    path('api/', include('materials.urls')),  # API маршруты
+    path('api/', include('materials.urls')),  # API маршруты материалов
+    path('api/users/', include('users.urls')),  # API маршруты пользователей
 ]
 
 # Обслуживание медиа файлов в режиме разработки

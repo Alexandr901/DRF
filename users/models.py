@@ -1,13 +1,31 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
 
+
 class UserManager(BaseUserManager):
-    """Define a model manager for User model with no username field."""
+    """
+    Кастомный менеджер для модели User.
+
+    Переопределяет стандартное поведение для работы с email вместо username.
+    """
 
     use_in_migrations = True
 
     def _create_user(self, email, password, **extra_fields):
-        """Create and save a User with the given email and password."""
+        """
+        Создает и сохраняет пользователя с заданным email и паролем.
+
+        Args:
+            email (str): Email пользователя
+            password (str): Пароль пользователя
+            **extra_fields: Дополнительные поля пользователя
+
+        Returns:
+            User: Созданный объект пользователя
+
+        Raises:
+            ValueError: Если email не указан
+        """
         if not email:
             raise ValueError('The given email must be set')
         email = self.normalize_email(email)
@@ -17,13 +35,36 @@ class UserManager(BaseUserManager):
         return user
 
     def create_user(self, email, password=None, **extra_fields):
-        """Create and save a regular User with the given email and password."""
+        """
+        Создает обычного пользователя с заданным email и паролем.
+
+        Args:
+            email (str): Email пользователя
+            password (str, optional): Пароль пользователя
+            **extra_fields: Дополнительные поля пользователя
+
+        Returns:
+            User: Созданный объект пользователя
+        """
         extra_fields.setdefault('is_staff', False)
         extra_fields.setdefault('is_superuser', False)
         return self._create_user(email, password, **extra_fields)
 
     def create_superuser(self, email, password, **extra_fields):
-        """Create and save a SuperUser with the given email and password."""
+        """
+        Создает суперпользователя с заданным email и паролем.
+
+        Args:
+            email (str): Email суперпользователя
+            password (str): Пароль суперпользователя
+            **extra_fields: Дополнительные поля пользователя
+
+        Returns:
+            User: Созданный объект суперпользователя
+
+        Raises:
+            ValueError: Если is_staff или is_superuser не установлены в True
+        """
         extra_fields.setdefault('is_staff', True)
         extra_fields.setdefault('is_superuser', True)
 
@@ -34,7 +75,18 @@ class UserManager(BaseUserManager):
 
         return self._create_user(email, password, **extra_fields)
 
+
 class User(AbstractUser):
+    """
+    Кастомная модель пользователя с авторизацией по email.
+
+    Attributes:
+        email (EmailField): Уникальный email пользователя (используется для входа)
+        phone (CharField): Номер телефона пользователя
+        city (CharField): Город пользователя
+        avatar (ImageField): Аватарка пользователя
+    """
+
     username = None
     email = models.EmailField(unique=True, verbose_name='Email')
     phone = models.CharField(max_length=35, verbose_name='Телефон', blank=True, null=True)
@@ -51,4 +103,84 @@ class User(AbstractUser):
         verbose_name_plural = 'Пользователи'
 
     def __str__(self):
+        """Строковое представление пользователя."""
         return self.email
+
+
+class Payment(models.Model):
+    """
+    Модель платежа пользователя.
+
+    Attributes:
+        user (ForeignKey): Пользователь, совершивший платеж
+        payment_date (DateTimeField): Дата и время оплаты
+        paid_course (ForeignKey): Оплаченный курс (может быть null)
+        paid_lesson (ForeignKey): Оплаченный урок (может быть null)
+        amount (DecimalField): Сумма оплаты
+        payment_method (CharField): Способ оплаты (наличные/перевод)
+    """
+
+    PAYMENT_METHOD_CASH = 'cash'
+    PAYMENT_METHOD_TRANSFER = 'transfer'
+
+    PAYMENT_METHOD_CHOICES = [
+        (PAYMENT_METHOD_CASH, 'Наличные'),
+        (PAYMENT_METHOD_TRANSFER, 'Перевод на счет'),
+    ]
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        verbose_name='Пользователь',
+        related_name='payments'
+    )
+    payment_date = models.DateTimeField(auto_now_add=True, verbose_name='Дата оплаты')
+    paid_course = models.ForeignKey(
+        'materials.Course',
+        on_delete=models.SET_NULL,
+        verbose_name='Оплаченный курс',
+        null=True,
+        blank=True,
+        related_name='payments'
+    )
+    paid_lesson = models.ForeignKey(
+        'materials.Lesson',
+        on_delete=models.SET_NULL,
+        verbose_name='Оплаченный урок',
+        null=True,
+        blank=True,
+        related_name='payments'
+    )
+    amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        verbose_name='Сумма оплаты'
+    )
+    payment_method = models.CharField(
+        max_length=20,
+        choices=PAYMENT_METHOD_CHOICES,
+        verbose_name='Способ оплаты'
+    )
+
+    class Meta:
+        verbose_name = 'Платеж'
+        verbose_name_plural = 'Платежи'
+        ordering = ['-payment_date']
+
+    def __str__(self):
+        """Строковое представление платежа."""
+        return f"Платеж {self.user.email} - {self.amount} руб."
+
+    def clean(self):
+        """
+        Проверяет, что указан либо курс, либо урок.
+
+        Raises:
+            ValidationError: Если не указан ни курс, ни урок, или указаны оба
+        """
+        from django.core.exceptions import ValidationError
+
+        if not self.paid_course and not self.paid_lesson:
+            raise ValidationError('Необходимо указать либо курс, либо урок.')
+        if self.paid_course and self.paid_lesson:
+            raise ValidationError('Нельзя указать одновременно и курс, и урок.')
