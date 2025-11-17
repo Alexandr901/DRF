@@ -27,7 +27,7 @@ class UserManager(BaseUserManager):
             ValueError: Если email не указан
         """
         if not email:
-            raise ValueError('The given email must be set')
+            raise ValueError("The given email must be set")
         email = self.normalize_email(email)
         user = self.model(email=email, **extra_fields)
         user.set_password(password)
@@ -46,8 +46,8 @@ class UserManager(BaseUserManager):
         Returns:
             User: Созданный объект пользователя
         """
-        extra_fields.setdefault('is_staff', False)
-        extra_fields.setdefault('is_superuser', False)
+        extra_fields.setdefault("is_staff", False)
+        extra_fields.setdefault("is_superuser", False)
         return self._create_user(email, password, **extra_fields)
 
     def create_superuser(self, email, password, **extra_fields):
@@ -65,13 +65,13 @@ class UserManager(BaseUserManager):
         Raises:
             ValueError: Если is_staff или is_superuser не установлены в True
         """
-        extra_fields.setdefault('is_staff', True)
-        extra_fields.setdefault('is_superuser', True)
+        extra_fields.setdefault("is_staff", True)
+        extra_fields.setdefault("is_superuser", True)
 
-        if extra_fields.get('is_staff') is not True:
-            raise ValueError('Superuser must have is_staff=True.')
-        if extra_fields.get('is_superuser') is not True:
-            raise ValueError('Superuser must have is_superuser=True.')
+        if extra_fields.get("is_staff") is not True:
+            raise ValueError("Superuser must have is_staff=True.")
+        if extra_fields.get("is_superuser") is not True:
+            raise ValueError("Superuser must have is_superuser=True.")
 
         return self._create_user(email, password, **extra_fields)
 
@@ -88,19 +88,23 @@ class User(AbstractUser):
     """
 
     username = None
-    email = models.EmailField(unique=True, verbose_name='Email')
-    phone = models.CharField(max_length=35, verbose_name='Телефон', blank=True, null=True)
-    city = models.CharField(max_length=100, verbose_name='Город', blank=True, null=True)
-    avatar = models.ImageField(upload_to='users/avatars/', verbose_name='Аватар', blank=True, null=True)
+    email = models.EmailField(unique=True, verbose_name="Email")
+    phone = models.CharField(
+        max_length=35, verbose_name="Телефон", blank=True, null=True
+    )
+    city = models.CharField(max_length=100, verbose_name="Город", blank=True, null=True)
+    avatar = models.ImageField(
+        upload_to="users/avatars/", verbose_name="Аватар", blank=True, null=True
+    )
 
-    USERNAME_FIELD = 'email'
+    USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
 
     objects = UserManager()
 
     class Meta:
-        verbose_name = 'Пользователь'
-        verbose_name_plural = 'Пользователи'
+        verbose_name = "Пользователь"
+        verbose_name_plural = "Пользователи"
 
     def __str__(self):
         """Строковое представление пользователя."""
@@ -120,52 +124,48 @@ class Payment(models.Model):
         payment_method (CharField): Способ оплаты (наличные/перевод)
     """
 
-    PAYMENT_METHOD_CASH = 'cash'
-    PAYMENT_METHOD_TRANSFER = 'transfer'
+    PAYMENT_METHOD_CASH = "cash"
+    PAYMENT_METHOD_TRANSFER = "transfer"
 
     PAYMENT_METHOD_CHOICES = [
-        (PAYMENT_METHOD_CASH, 'Наличные'),
-        (PAYMENT_METHOD_TRANSFER, 'Перевод на счет'),
+        (PAYMENT_METHOD_CASH, "Наличные"),
+        (PAYMENT_METHOD_TRANSFER, "Перевод на счет"),
     ]
 
     user = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        verbose_name='Пользователь',
-        related_name='payments'
+        verbose_name="Пользователь",
+        related_name="payments",
     )
-    payment_date = models.DateTimeField(auto_now_add=True, verbose_name='Дата оплаты')
+    payment_date = models.DateTimeField(auto_now_add=True, verbose_name="Дата оплаты")
     paid_course = models.ForeignKey(
-        'materials.Course',
+        "materials.Course",
         on_delete=models.SET_NULL,
-        verbose_name='Оплаченный курс',
+        verbose_name="Оплаченный курс",
         null=True,
         blank=True,
-        related_name='payments'
+        related_name="payments",
     )
     paid_lesson = models.ForeignKey(
-        'materials.Lesson',
+        "materials.Lesson",
         on_delete=models.SET_NULL,
-        verbose_name='Оплаченный урок',
+        verbose_name="Оплаченный урок",
         null=True,
         blank=True,
-        related_name='payments'
+        related_name="payments",
     )
     amount = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        verbose_name='Сумма оплаты'
+        max_digits=10, decimal_places=2, verbose_name="Сумма оплаты"
     )
     payment_method = models.CharField(
-        max_length=20,
-        choices=PAYMENT_METHOD_CHOICES,
-        verbose_name='Способ оплаты'
+        max_length=20, choices=PAYMENT_METHOD_CHOICES, verbose_name="Способ оплаты"
     )
 
     class Meta:
-        verbose_name = 'Платеж'
-        verbose_name_plural = 'Платежи'
-        ordering = ['-payment_date']
+        verbose_name = "Платеж"
+        verbose_name_plural = "Платежи"
+        ordering = ["-payment_date"]
 
     def __str__(self):
         """Строковое представление платежа."""
@@ -181,6 +181,6 @@ class Payment(models.Model):
         from django.core.exceptions import ValidationError
 
         if not self.paid_course and not self.paid_lesson:
-            raise ValidationError('Необходимо указать либо курс, либо урок.')
+            raise ValidationError("Необходимо указать либо курс, либо урок.")
         if self.paid_course and self.paid_lesson:
-            raise ValidationError('Нельзя указать одновременно и курс, и урок.')
+            raise ValidationError("Нельзя указать одновременно и курс, и урок.")

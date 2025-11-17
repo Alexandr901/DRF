@@ -12,13 +12,16 @@ from .views import CourseViewSet, LessonListCreateView, LessonRetrieveUpdateDest
 
 # Регистрация ViewSet в роутере
 router = DefaultRouter()
-router.register(r'courses', CourseViewSet)
+router.register(r"courses", CourseViewSet, basename="course")
 
 urlpatterns = [
     # Маршруты для курсов (через ViewSet)
-    path('', include(router.urls)),
-
+    path("", include(router.urls)),
     # Маршруты для уроков (через Generic views)
-    path('lessons/', LessonListCreateView.as_view(), name='lesson-list-create'),
-    path('lessons/<int:pk>/', LessonRetrieveUpdateDestroyView.as_view(), name='lesson-detail'),
+    path("lessons/", LessonListCreateView.as_view(), name="lesson-list-create"),
+    path(
+        "lessons/<int:pk>/",
+        LessonRetrieveUpdateDestroyView.as_view(),
+        name="lesson-detail",
+    ),
 ]
