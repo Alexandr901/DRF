@@ -1,0 +1,38 @@
+[
+{
+    "model": "materials.lesson",
+    "pk": 1,
+    "fields": {
+        "title": "Введение в Python",
+        "description": "Первое знакомство с языком Python",
+        "preview": null,
+        "video_link": "https://youtube.com/example/python-intro",
+        "course": 1,
+        "owner": 1
+    }
+},
+{
+    "model": "materials.lesson",
+    "pk": 2,
+    "fields": {
+        "title": "Основы Django",
+        "description": "Создание первого Django приложения",
+        "preview": null,
+        "video_link": "https://youtube.com/example/django-basics",
+        "course": 2,
+        "owner": 1
+    }
+},
+{
+    "model": "materials.lesson",
+    "pk": 3,
+    "fields": {
+        "title": "React Components",
+        "description": "Работа с компонентами в React",
+        "preview": null,
+        "video_link": "https://youtube.com/example/react-components",
+        "course": 3,
+        "owner": 2
+    }
+}
+]
