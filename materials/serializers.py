@@ -1,47 +1,48 @@
 from rest_framework import serializers
-from .models import Course, Lesson
+from .models import Course, Lesson, Subscription
+from .validators import validate_youtube_url, YouTubeValidator
 
 
 class LessonSerializer(serializers.ModelSerializer):
     """
     Сериализатор для модели Lesson.
-
-    Обеспечивает преобразование объектов Lesson в JSON и обратно.
-    Включает все поля модели.
     """
+
+    video_link = serializers.URLField(
+        validators=[validate_youtube_url],
+        required=False,
+        allow_blank=True
+    )
 
     class Meta:
         model = Lesson
-        fields = "__all__"
+        fields = '__all__'
 
 
 class CourseSerializer(serializers.ModelSerializer):
     """
     Сериализатор для модели Course.
-
-    Обеспечивает преобразование объектов Course в JSON и обратно.
-    Включает все поля модели, связанные уроки и количество уроков.
-
-    Attributes:
-        lessons (LessonSerializer): Список уроков, связанных с курсом (read-only)
-        lessons_count (SerializerMethodField): Количество уроков в курсе (read-only)
     """
 
     lessons = LessonSerializer(many=True, read_only=True)
     lessons_count = serializers.SerializerMethodField()
+    is_subscribed = serializers.SerializerMethodField()
 
     class Meta:
         model = Course
-        fields = ["id", "title", "preview", "description", "lessons_count", "lessons"]
+        fields = ['id', 'title', 'preview', 'description', 'lessons_count', 'lessons', 'owner', 'is_subscribed']
 
     def get_lessons_count(self, obj):
-        """
-        Возвращает количество уроков в курсе.
+        return obj.lessons.count()
 
-        Args:
-            obj (Course): Объект курса
+    def get_is_subscribed(self, obj):
+        """
+        Проверяет, подписан ли текущий пользователь на этот курс.
 
         Returns:
-            int: Количество уроков в курсе
+            bool: True если пользователь подписан, иначе False
         """
-        return obj.lessons.count()
+        user = self.context['request'].user
+        if user.is_authenticated:
+            return Subscription.objects.filter(user=user, course=obj).exists()
+        return False
