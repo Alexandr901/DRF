@@ -51,53 +51,56 @@ class Command(BaseCommand):
 
     def create_users(self):
         """Создает тестовых пользователей."""
+        # Создаем группу модераторов
+        moderators_group, created = Group.objects.get_or_create(name='moderators')
+
         users_data = [
             {
-                "email": "admin@example.com",
-                "first_name": "Администратор",
-                "last_name": "Системы",
-                "is_staff": True,
-                "is_superuser": True,
+                'email': 'admin@example.com',
+                'first_name': 'Администратор',
+                'last_name': 'Системы',
+                'is_staff': True,
+                'is_superuser': True
             },
             {
-                "email": "user1@example.com",
-                "first_name": "Иван",
-                "last_name": "Петров",
-                "is_staff": False,
-                "is_superuser": False,
+                'email': 'user1@example.com',
+                'first_name': 'Иван',
+                'last_name': 'Петров',
+                'is_staff': False,
+                'is_superuser': False
             },
             {
-                "email": "user2@example.com",
-                "first_name": "Мария",
-                "last_name": "Сидорова",
-                "is_staff": False,
-                "is_superuser": False,
+                'email': 'user2@example.com',
+                'first_name': 'Мария',
+                'last_name': 'Сидорова',
+                'is_staff': False,
+                'is_superuser': False
             },
             {
-                "email": "moderator@example.com",
-                "first_name": "Модератор",
-                "last_name": "Системы",
-                "is_staff": False,
-                "is_superuser": False,
-            },
+                'email': 'moderator@example.com',
+                'first_name': 'Модератор',
+                'last_name': 'Системы',
+                'is_staff': False,
+                'is_superuser': False
+            }
         ]
 
         for user_data in users_data:
             user, created = User.objects.get_or_create(
-                email=user_data["email"], defaults=user_data
+                email=user_data['email'],
+                defaults=user_data
             )
             if created:
-                user.set_password("12345")
+                user.set_password('12345')
                 user.save()
-                self.stdout.write(f"✅ Пользователь {user.email} создан")
+                self.stdout.write(f'✅ Пользователь {user.email} создан')
             else:
-                self.stdout.write(f"ℹ️ Пользователь {user.email} уже существует")
+                self.stdout.write(f'ℹ️ Пользователь {user.email} уже существует')
 
         # Назначаем пользователя moderator@example.com модератором
-        moderators_group = Group.objects.get(name="moderators")
-        moderator = User.objects.get(email="moderator@example.com")
+        moderator = User.objects.get(email='moderator@example.com')
         moderator.groups.add(moderators_group)
-        self.stdout.write("✅ Пользователь moderator@example.com назначен модератором")
+        self.stdout.write('✅ Пользователь moderator@example.com назначен модератором')
 
     def create_courses_and_lessons(self):
         """Создает тестовые курсы и уроки."""

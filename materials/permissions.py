@@ -1,99 +1,53 @@
 from rest_framework import permissions
-from users.permissions import IsModerator, IsOwner
 
 
-class IsCourseOwner(permissions.BasePermission):
+class IsModerator(permissions.BasePermission):
     """
-    Проверяет, является ли пользователь владельцем курса.
+    Проверяет, является ли пользователь модератором.
     """
 
-    def has_object_permission(self, request, view, obj):
-        """
-        Проверяет права доступа для конкретного объекта курса.
-
-        Args:
-            request (Request): Объект запроса
-            view (View): Объект представления
-            obj: Объект курса для проверки
-
-        Returns:
-            bool: True если пользователь владелец курса, иначе False
-        """
-        return obj.owner == request.user
+    def has_permission(self, request, view):
+        return request.user.groups.filter(name='moderators').exists()
 
 
-class IsLessonOwner(permissions.BasePermission):
+class IsOwner(permissions.BasePermission):
     """
-    Проверяет, является ли пользователь владельцем урока.
+    Проверяет, является ли пользователь владельцем объекта.
     """
 
     def has_object_permission(self, request, view, obj):
-        """
-        Проверяет права доступа для конкретного объекта урока.
-
-        Args:
-            request (Request): Объект запроса
-            view (View): Объект представления
-            obj: Объект урока для проверки
-
-        Returns:
-            bool: True если пользователь владелец урока, иначе False
-        """
         return obj.owner == request.user
 
 
 class CoursePermissions(permissions.BasePermission):
     """
     Комплексные права доступа для курсов.
-
-    - Модераторы: могут просматривать и редактировать любые курсы, но не могут создавать и удалять
-    - Владельцы: могут выполнять любые действия со своими курсами
-    - Обычные пользователи: могут только просматривать
     """
 
     def has_permission(self, request, view):
         """
         Проверяет права доступа для запроса.
-
-        Args:
-            request (Request): Объект запроса
-            view (View): Объект представления
-
-        Returns:
-            bool: True если доступ разрешен, иначе False
         """
-        if view.action == "create":
+        if request.method == 'POST':
             # Создавать курсы могут только авторизованные пользователи, но не модераторы
-            return (
-                request.user.is_authenticated
-                and not request.user.groups.filter(name="moderators").exists()
-            )
-        return True
+            return (request.user.is_authenticated and
+                    not request.user.groups.filter(name='moderators').exists())
+        return request.user.is_authenticated
 
     def has_object_permission(self, request, view, obj):
         """
         Проверяет права доступа для конкретного объекта курса.
-
-        Args:
-            request (Request): Объект запроса
-            view (View): Объект представления
-            obj: Объект курса для проверки
-
-        Returns:
-            bool: True если доступ разрешен, иначе False
         """
-        if view.action in ["retrieve", "list"]:
+        if request.method == 'GET':
             # Просмотр доступен всем авторизованным пользователям
-            return request.user.is_authenticated
+            return True
 
-        if view.action in ["update", "partial_update"]:
+        if request.method in ['PUT', 'PATCH']:
             # Редактировать могут модераторы или владельцы
-            return (
-                request.user.groups.filter(name="moderators").exists()
-                or obj.owner == request.user
-            )
+            return (request.user.groups.filter(name='moderators').exists() or
+                    obj.owner == request.user)
 
-        if view.action == "destroy":
+        if request.method == 'DELETE':
             # Удалять могут только владельцы (не модераторы)
             return obj.owner == request.user
 
@@ -103,55 +57,32 @@ class CoursePermissions(permissions.BasePermission):
 class LessonPermissions(permissions.BasePermission):
     """
     Комплексные права доступа для уроков.
-
-    - Модераторы: могут просматривать и редактировать любые уроки, но не могут создавать и удалять
-    - Владельцы: могут выполнять любые действия со своими уроками
-    - Обычные пользователи: могут только просматривать
     """
 
     def has_permission(self, request, view):
         """
         Проверяет права доступа для запроса.
-
-        Args:
-            request (Request): Объект запроса
-            view (View): Объект представления
-
-        Returns:
-            bool: True если доступ разрешен, иначе False
         """
-        if view.action == "create":
+        if request.method == 'POST':
             # Создавать уроки могут только авторизованные пользователи, но не модераторы
-            return (
-                request.user.is_authenticated
-                and not request.user.groups.filter(name="moderators").exists()
-            )
+            return (request.user.is_authenticated and
+                    not request.user.groups.filter(name='moderators').exists())
         return request.user.is_authenticated
 
     def has_object_permission(self, request, view, obj):
         """
         Проверяет права доступа для конкретного объекта урока.
-
-        Args:
-            request (Request): Объект запроса
-            view (View): Объект представления
-            obj: Объект урока для проверки
-
-        Returns:
-            bool: True если доступ разрешен, иначе False
         """
-        if view.action in ["retrieve", "list"]:
+        if request.method == 'GET':
             # Просмотр доступен всем авторизованным пользователям
             return True
 
-        if view.action in ["update", "partial_update"]:
+        if request.method in ['PUT', 'PATCH']:
             # Редактировать могут модераторы или владельцы
-            return (
-                request.user.groups.filter(name="moderators").exists()
-                or obj.owner == request.user
-            )
+            return (request.user.groups.filter(name='moderators').exists() or
+                    obj.owner == request.user)
 
-        if view.action == "destroy":
+        if request.method == 'DELETE':
             # Удалять могут только владельцы (не модераторы)
             return obj.owner == request.user
 

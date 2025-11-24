@@ -8,19 +8,19 @@ from urllib.parse import urlparse
 
 def validate_youtube_url(value):
     """
-    Валидатор для проверки, что ссылка ведет на youtube.com.
+    Валидатор для проверки, что ссылка ведет на youtube.com или youtu.be.
 
     Args:
         value (str): URL для проверки
 
     Raises:
-        ValidationError: Если ссылка не ведет на youtube.com
+        ValidationError: Если ссылка не ведет на youtube.com или youtu.be
     """
     if value:
         parsed_url = urlparse(value)
-        # Проверяем, что домен - youtube.com
-        if 'youtube.com' not in parsed_url.netloc:
-            raise ValidationError('Разрешены только ссылки на youtube.com')
+        # Проверяем, что домен - youtube.com или youtu.be
+        if 'youtube.com' not in parsed_url.netloc and 'youtu.be' not in parsed_url.netloc:
+            raise ValidationError('Разрешены только ссылки на youtube.com или youtu.be')
 
 
 class YouTubeValidator:
@@ -46,7 +46,7 @@ class YouTubeValidator:
         video_link = attrs.get(self.field)
         if video_link:
             parsed_url = urlparse(video_link)
-            if 'youtube.com' not in parsed_url.netloc:
+            if 'youtube.com' not in parsed_url.netloc and 'youtu.be' not in parsed_url.netloc:
                 raise ValidationError({
-                    self.field: 'Разрешены только ссылки на youtube.com'
+                    self.field: 'Разрешены только ссылки на youtube.com или youtu.be'
                 })

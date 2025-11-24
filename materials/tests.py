@@ -6,6 +6,7 @@ from django.test import TestCase
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase, APIClient
+from django.contrib.auth.models import Group
 from materials.models import Course, Lesson, Subscription
 from users.models import User
 
@@ -19,6 +20,9 @@ class LessonTestCase(APITestCase):
         """
         Настройка тестовых данных.
         """
+        # Создаем группу модераторов
+        self.moderators_group, created = Group.objects.get_or_create(name='moderators')
+
         # Создаем обычного пользователя
         self.user = User.objects.create(
             email='testuser@example.com',
@@ -28,7 +32,7 @@ class LessonTestCase(APITestCase):
         self.user.set_password('12345')
         self.user.save()
 
-        # Создаем модератора
+        # Создаем модератора и добавляем в группу
         self.moderator = User.objects.create(
             email='moderator@example.com',
             first_name='Moderator',
@@ -36,6 +40,7 @@ class LessonTestCase(APITestCase):
         )
         self.moderator.set_password('12345')
         self.moderator.save()
+        self.moderator.groups.add(self.moderators_group)  # Добавляем в группу модераторов
 
         # Создаем курс
         self.course = Course.objects.create(
@@ -155,6 +160,8 @@ class LessonTestCase(APITestCase):
         response = self.client.patch(url, data)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.lesson.refresh_from_db()
+        self.assertEqual(self.lesson.title, 'Updated by Moderator')
 
     def test_moderator_cannot_delete_lesson(self):
         """
@@ -166,6 +173,14 @@ class LessonTestCase(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
+    def test_anonymous_user_cannot_access_lessons(self):
+        """
+        Тест, что анонимный пользователь не может получить доступ к урокам.
+        """
+        url = reverse('lesson-list-create')
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
 
 class SubscriptionTestCase(APITestCase):
     """
@@ -176,6 +191,9 @@ class SubscriptionTestCase(APITestCase):
         """
         Настройка тестовых данных.
         """
+        # Создаем группу модераторов
+        self.moderators_group, created = Group.objects.get_or_create(name='moderators')
+
         self.user = User.objects.create(
             email='testuser@example.com',
             first_name='Test',
@@ -183,6 +201,16 @@ class SubscriptionTestCase(APITestCase):
         )
         self.user.set_password('12345')
         self.user.save()
+
+        # Создаем модератора и добавляем в группу
+        self.moderator = User.objects.create(
+            email='moderator@example.com',
+            first_name='Moderator',
+            last_name='User'
+        )
+        self.moderator.set_password('12345')
+        self.moderator.save()
+        self.moderator.groups.add(self.moderators_group)
 
         self.course = Course.objects.create(
             title='Test Course',
@@ -257,3 +285,21 @@ class SubscriptionTestCase(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('error', response.data)
+
+    def test_moderator_can_view_subscriptions(self):
+        """
+        Тест, что модератор может просматривать подписки.
+        """
+        # Создаем подписку от обычного пользователя
+        Subscription.objects.create(user=self.user, course=self.course)
+
+        # Авторизуемся как модератор
+        self.client.force_authenticate(user=self.moderator)
+
+        # Проверяем, что модератор видит подписку в списке курсов
+        url = reverse('course-detail', args=[self.course.id])
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        # Модератор не подписан на курс, поэтому is_subscribed должен быть False
+        self.assertFalse(response.data['is_subscribed'])
