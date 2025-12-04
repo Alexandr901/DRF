@@ -39,10 +39,13 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework_simplejwt",
     "django_filters",
+    "drf_spectacular",
+    "drf_spectacular_sidecar",  # для статических файлов
     # Local apps
     "users",
     "materials",
 ]
+
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -127,6 +130,7 @@ REST_FRAMEWORK = {
         "django_filters.rest_framework.DjangoFilterBackend",
         "rest_framework.filters.OrderingFilter",
     ],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",  # Добавляем эту строку
 }
 
 # JWT Settings
@@ -140,3 +144,50 @@ SIMPLE_JWT = {
 
 # Custom user model
 AUTH_USER_MODEL = "users.User"
+
+# DRF Spectacular Settings
+SPECTACULAR_SETTINGS = {
+    "TITLE": "LMS API",
+    "DESCRIPTION": """
+    Learning Management System API
+
+    Система управления обучением с возможностью:
+    - Создания курсов и уроков
+    - Управления пользователями и правами доступа
+    - Оплаты курсов через Stripe
+    - Подписки на обновления курсов
+    """,
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    # Настройки Swagger UI
+    "SWAGGER_UI_SETTINGS": {
+        "deepLinking": True,
+        "persistAuthorization": True,
+        "displayOperationId": True,
+        "filter": True,
+    },
+    # Настройки для генерации схемы
+    "COMPONENT_SPLIT_REQUEST": True,
+    "SCHEMA_PATH_PREFIX": r"/api/",
+    # Авторизация
+    "SECURITY": [
+        {"Bearer": {"type": "apiKey", "name": "Authorization", "in": "header"}}
+    ],
+}
+
+# Stripe Settings
+STRIPE_API_KEY = os.getenv("STRIPE_API_KEY", "sk_test_your_secret_key_here")
+STRIPE_PUBLISHABLE_KEY = os.getenv(
+    "STRIPE_PUBLISHABLE_KEY", "pk_test_your_publishable_key_here"
+)
+STRIPE_WEBHOOK_SECRET = os.getenv(
+    "STRIPE_WEBHOOK_SECRET", "whsec_your_webhook_secret_here"
+)
+
+# Frontend URLs for Stripe
+FRONTEND_SUCCESS_URL = os.getenv(
+    "FRONTEND_SUCCESS_URL", "http://localhost:3000/payment/success/"
+)
+FRONTEND_CANCEL_URL = os.getenv(
+    "FRONTEND_CANCEL_URL", "http://localhost:3000/payment/cancel/"
+)

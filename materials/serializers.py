@@ -18,16 +18,16 @@ class LessonSerializer(serializers.ModelSerializer):
         validators=[validate_youtube_url],
         required=False,
         allow_blank=True,
-        allow_null=True
+        allow_null=True,
     )
 
     class Meta:
         model = Lesson
-        fields = '__all__'
+        fields = "__all__"
 
         # Дополнительно используем класс-валидатор для комплексной проверки
         validators = [
-            YouTubeValidator(field='video_link'),
+            YouTubeValidator(field="video_link"),
         ]
 
     def validate_video_link(self, value):
@@ -62,7 +62,16 @@ class CourseSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Course
-        fields = ['id', 'title', 'preview', 'description', 'lessons_count', 'lessons', 'owner', 'is_subscribed']
+        fields = [
+            "id",
+            "title",
+            "preview",
+            "description",
+            "lessons_count",
+            "lessons",
+            "owner",
+            "is_subscribed",
+        ]
 
     def get_lessons_count(self, obj):
         return obj.lessons.count()
@@ -74,7 +83,7 @@ class CourseSerializer(serializers.ModelSerializer):
         Returns:
             bool: True если пользователь подписан, иначе False
         """
-        user = self.context['request'].user
+        user = self.context["request"].user
         if user.is_authenticated:
             return Subscription.objects.filter(user=user, course=obj).exists()
         return False

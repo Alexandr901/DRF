@@ -7,7 +7,7 @@ class IsModerator(permissions.BasePermission):
     """
 
     def has_permission(self, request, view):
-        return request.user.groups.filter(name='moderators').exists()
+        return request.user.groups.filter(name="moderators").exists()
 
 
 class IsOwner(permissions.BasePermission):
@@ -28,26 +28,30 @@ class CoursePermissions(permissions.BasePermission):
         """
         Проверяет права доступа для запроса.
         """
-        if request.method == 'POST':
+        if request.method == "POST":
             # Создавать курсы могут только авторизованные пользователи, но не модераторы
-            return (request.user.is_authenticated and
-                    not request.user.groups.filter(name='moderators').exists())
+            return (
+                request.user.is_authenticated
+                and not request.user.groups.filter(name="moderators").exists()
+            )
         return request.user.is_authenticated
 
     def has_object_permission(self, request, view, obj):
         """
         Проверяет права доступа для конкретного объекта курса.
         """
-        if request.method == 'GET':
+        if request.method == "GET":
             # Просмотр доступен всем авторизованным пользователям
             return True
 
-        if request.method in ['PUT', 'PATCH']:
+        if request.method in ["PUT", "PATCH"]:
             # Редактировать могут модераторы или владельцы
-            return (request.user.groups.filter(name='moderators').exists() or
-                    obj.owner == request.user)
+            return (
+                request.user.groups.filter(name="moderators").exists()
+                or obj.owner == request.user
+            )
 
-        if request.method == 'DELETE':
+        if request.method == "DELETE":
             # Удалять могут только владельцы (не модераторы)
             return obj.owner == request.user
 
@@ -63,26 +67,30 @@ class LessonPermissions(permissions.BasePermission):
         """
         Проверяет права доступа для запроса.
         """
-        if request.method == 'POST':
+        if request.method == "POST":
             # Создавать уроки могут только авторизованные пользователи, но не модераторы
-            return (request.user.is_authenticated and
-                    not request.user.groups.filter(name='moderators').exists())
+            return (
+                request.user.is_authenticated
+                and not request.user.groups.filter(name="moderators").exists()
+            )
         return request.user.is_authenticated
 
     def has_object_permission(self, request, view, obj):
         """
         Проверяет права доступа для конкретного объекта урока.
         """
-        if request.method == 'GET':
+        if request.method == "GET":
             # Просмотр доступен всем авторизованным пользователям
             return True
 
-        if request.method in ['PUT', 'PATCH']:
+        if request.method in ["PUT", "PATCH"]:
             # Редактировать могут модераторы или владельцы
-            return (request.user.groups.filter(name='moderators').exists() or
-                    obj.owner == request.user)
+            return (
+                request.user.groups.filter(name="moderators").exists()
+                or obj.owner == request.user
+            )
 
-        if request.method == 'DELETE':
+        if request.method == "DELETE":
             # Удалять могут только владельцы (не модераторы)
             return obj.owner == request.user
 

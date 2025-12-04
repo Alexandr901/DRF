@@ -162,21 +162,64 @@ class Payment(models.Model):
         max_length=20, choices=PAYMENT_METHOD_CHOICES, verbose_name="Способ оплаты"
     )
 
+    stripe_product_id = models.CharField(
+        max_length=255,
+        verbose_name="ID продукта в Stripe",
+        blank=True,
+        null=True,
+        help_text="Уникальный идентификатор продукта в системе Stripe",
+    )
+    stripe_price_id = models.CharField(
+        max_length=255,
+        verbose_name="ID цены в Stripe",
+        blank=True,
+        null=True,
+        help_text="Уникальный идентификатор цены в системе Stripe",
+    )
+    stripe_session_id = models.CharField(
+        max_length=255,
+        verbose_name="ID сессии в Stripe",
+        blank=True,
+        null=True,
+        help_text="Уникальный идентификатор сессии оплаты в системе Stripe",
+    )
+    stripe_payment_url = models.URLField(
+        max_length=500,
+        verbose_name="Ссылка на оплату Stripe",
+        blank=True,
+        null=True,
+        help_text="URL для перенаправления пользователя на страницу оплаты Stripe",
+    )
+    stripe_payment_status = models.CharField(
+        max_length=50,
+        verbose_name="Статус оплаты в Stripe",
+        blank=True,
+        null=True,
+        choices=[
+            ("pending", "⏳ Ожидает оплаты"),
+            ("paid", "✅ Оплачено"),
+            ("failed", "❌ Ошибка оплаты"),
+            ("canceled", "🚫 Отменено"),
+            ("expired", "⏰ Время истекло"),
+        ],
+        default="pending",
+        help_text="Текущий статус платежа в системе Stripe",
+    )
+
     class Meta:
         verbose_name = "Платеж"
         verbose_name_plural = "Платежи"
         ordering = ["-payment_date"]
 
     def __str__(self):
-        """Строковое представление платежа."""
-        return f"Платеж {self.user.email} - {self.amount} руб."
+        base_str = f"Платеж {self.user.email} - {self.amount} руб."
+        if self.stripe_payment_status:
+            return f"{base_str} [{self.get_stripe_payment_status_display()}]"
+        return base_str
 
     def clean(self):
         """
         Проверяет, что указан либо курс, либо урок.
-
-        Raises:
-            ValidationError: Если не указан ни курс, ни урок, или указаны оба
         """
         from django.core.exceptions import ValidationError
 
