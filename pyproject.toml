@@ -2,15 +2,13 @@
 name = "drf"
 version = "0.1.0"
 description = ""
-authors = [
-    {name = "Александр Кокарев",email = "kokarev17@gmail.com"}
-]
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = [
-]
-
+dependencies = [ "asgiref==3.10.0", "Django==5.2.8", "django-filter==25.2", "djangorestframework==3.16.1", "djangorestframework_simplejwt==5.5.1", "pillow==12.0.0", "psycopg2-binary==2.9.11", "PyJWT==2.10.1", "python-dotenv==1.2.1", "sqlparse==0.5.3", "toml==0.10.2", "tzdata==2025.2",]
+[[project.authors]]
+name = "Александр Кокарев"
+email = "kokarev17@gmail.com"
 
 [build-system]
-requires = ["poetry-core>=2.0.0,<3.0.0"]
+requires = [ "poetry-core>=2.0.0,<3.0.0",]
 build-backend = "poetry.core.masonry.api"
