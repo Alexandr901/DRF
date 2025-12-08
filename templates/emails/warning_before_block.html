@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Предупреждение о блокировке</title>
+    <style>
+        body { font-family: Arial, sans-serif; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .warning { background: #fff3cd; border-left: 5px solid #ffc107; padding: 15px; margin: 20px 0; }
+        .button { display: inline-block; padding: 10px 20px; background: #28a745;
+                  color: white; text-decoration: none; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>⏰ Внимание! Активность аккаунта</h2>
+
+        <p>Здравствуйте, {{ user.first_name|default:"пользователь" }}!</p>
+
+        <div class="warning">
+            <p><strong>Ваш аккаунт неактивен уже {{ days_inactive }} дней.</strong></p>
+            <p>Если вы не войдете в систему в течение {{ days_left }} дней,
+               ваш аккаунт будет автоматически заблокирован.</p>
+        </div>
+
+        <p>Чтобы сохранить доступ к вашему аккаунту и всем курсам,
+           просто войдите в систему:</p>
+
+        <p>
+            <a href="{{ site_url }}/login/" class="button">
+                Войти в систему сейчас
+            </a>
+        </p>
+
+        <p>После входа в систему отсчет неактивности будет сброшен.</p>
+
+        <p>С уважением,<br>Команда LMS</p>
+    </div>
+</body>
+</html>
