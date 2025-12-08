@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404
 from .models import Course, Lesson, Subscription
 from .serializers import CourseSerializer, LessonSerializer
 from .permissions import CoursePermissions, LessonPermissions
-from .paginators import LessonPaginator, CoursePaginator  # Импортируем пагинаторы
+from .paginators import LessonPaginator, CoursePaginator
 from drf_spectacular.utils import (
     extend_schema,
     extend_schema_view,
@@ -15,6 +15,8 @@ from drf_spectacular.utils import (
     OpenApiExample,
 )
 from drf_spectacular.types import OpenApiTypes
+from .tasks import send_course_update_notification, logger
+from rest_framework import viewsets, mixins
 
 
 @extend_schema_view(
@@ -168,7 +170,7 @@ class CourseViewSet(viewsets.ModelViewSet):
 
 
 @extend_schema_view(
-    get=extend_schema(
+    list=extend_schema(
         summary="📜 Получить список уроков",
         description="""
         Возвращает список всех уроков с пагинацией.
@@ -177,20 +179,20 @@ class CourseViewSet(viewsets.ModelViewSet):
         """,
         parameters=[
             OpenApiParameter(
-                name="page",
+                name='page',
                 type=OpenApiTypes.INT,
                 location=OpenApiParameter.QUERY,
-                description="Номер страницы",
+                description='Номер страницы'
             ),
             OpenApiParameter(
-                name="page_size",
+                name='page_size',
                 type=OpenApiTypes.INT,
                 location=OpenApiParameter.QUERY,
-                description="Количество элементов на странице (максимум 50)",
+                description='Количество элементов на странице (максимум 50)'
             ),
-        ],
+        ]
     ),
-    post=extend_schema(
+    create=extend_schema(
         summary="🆕 Создать новый урок",
         description="""
         Создает новый урок в системе.
@@ -201,31 +203,73 @@ class CourseViewSet(viewsets.ModelViewSet):
         - Ссылка на видео должна вести только на youtube.com
         - Урок автоматически привязывается к текущему пользователю
         """,
-        request={
-            "application/json": {
-                "type": "object",
-                "properties": {
-                    "title": {"type": "string"},
-                    "description": {"type": "string"},
-                    "course": {"type": "integer"},
-                    "video_link": {"type": "string", "format": "uri"},
-                },
-                "required": ["title", "course"],
-            }
-        },
+        request=LessonSerializer,
         examples=[
             OpenApiExample(
-                "Пример запроса",
+                'Пример запроса',
                 value={
                     "title": "Новый урок",
                     "description": "Описание нового урока",
                     "course": 1,
-                    "video_link": "https://www.youtube.com/watch?v=example",
-                },
+                    "video_link": "https://www.youtube.com/watch?v=example"
+                }
             )
-        ],
+        ]
     ),
+    retrieve=extend_schema(
+        summary="📖 Получить урок по ID",
+        description="Возвращает детальную информацию об уроке"
+    ),
+    update=extend_schema(
+        summary="✏️ Обновить урок",
+        description="Полное обновление информации об уроке"
+    ),
+    partial_update=extend_schema(
+        summary="✏️ Частично обновить урок",
+        description="Частичное обновление информации об уроке"
+    ),
+    destroy=extend_schema(
+        summary="🗑️ Удалить урок",
+        description="Удаляет урок из системы"
+    )
 )
+class LessonViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet для операций CRUD с моделью Lesson.
+    """
+    queryset = Lesson.objects.all()
+    serializer_class = LessonSerializer
+    permission_classes = [IsAuthenticated, LessonPermissions]
+    pagination_class = LessonPaginator
+
+    def perform_create(self, serializer):
+        """Автоматически привязывает текущего пользователя как владельца урока."""
+        serializer.save(owner=self.request.user)
+
+    def perform_update(self, serializer):
+        """
+        Переопределяем метод обновления урока для отправки уведомлений.
+        """
+        instance = serializer.save()
+
+        # Отправляем асинхронное уведомление об обновлении урока
+        from .tasks import send_lesson_update_notification
+
+        # Определяем, какие поля были обновлены
+        updated_fields = []
+        if serializer.validated_data:
+            for field_name in serializer.validated_data.keys():
+                updated_fields.append(field_name)
+
+        # Запускаем задачу в фоне
+        send_lesson_update_notification.delay(instance.id, updated_fields)
+
+        # Обновляем время обновления родительского курса
+        if instance.course:
+            instance.course.save()  # Это обновит поле updated_at курса
+
+        logger.info(f"Урок {instance.id} обновлен, отправка уведомлений")
+
 class LessonListCreateView(generics.ListCreateAPIView):
     """
     API view для получения списка уроков и создания нового урока.
@@ -320,6 +364,30 @@ class LessonRetrieveUpdateDestroyView(generics.RetrieveUpdateDestroyAPIView):
         OpenApiExample("Пример запроса", value={"course_id": 1}, request_only=True),
     ],
 )
+def perform_update(self, serializer):
+    """
+    Переопределяем метод обновления урока для отправки уведомлений.
+    """
+    instance = serializer.save()
+
+    # Отправляем асинхронное уведомление об обновлении урока
+    from .tasks import send_lesson_update_notification
+
+    # Определяем, какие поля были обновлены
+    updated_fields = []
+    if serializer.validated_data:
+        for field_name in serializer.validated_data.keys():
+            updated_fields.append(field_name)
+
+    # Запускаем задачу в фоне
+    send_lesson_update_notification.delay(instance.id, updated_fields)
+
+    # Обновляем время обновления родительского курса
+    if instance.course:
+        instance.course.save()  # Это обновит поле updated_at курса
+
+    logger.info(f"Урок {instance.id} обновлен, отправка уведомлений")
+
 class SubscriptionAPIView(APIView):
     """
     APIView для управления подпиской на курс.

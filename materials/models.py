@@ -25,7 +25,33 @@ class Course(models.Model):
         null=True,
         blank=True,
         related_name="courses",
+
     )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+        verbose_name='Дата последнего обновления'
+    )
+
+    # Поле для отслеживания, был ли курс обновлен за последние 4 часа
+    @property
+    def was_recently_updated(self):
+        """
+        Проверяет, обновлялся ли курс в последние 4 часа.
+        """
+        from django.utils import timezone
+        from datetime import timedelta
+
+        if not self.updated_at:
+            return False
+
+        four_hours_ago = timezone.now() - timedelta(hours=4)
+        return self.updated_at > four_hours_ago
+
+    class Meta:
+        verbose_name = 'Курс'
+        verbose_name_plural = 'Курсы'
+        ordering = ['-updated_at']  # Сортировка по дате обновления
 
     class Meta:
         verbose_name = "Курс"
