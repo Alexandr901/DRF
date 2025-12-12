@@ -12,14 +12,21 @@ staticfiles/
 .venv
 env/
 venv/
+ENV/
 
 # IDE
 .vscode/
 .idea/
+*.swp
+*.swo
 
 # OS
 .DS_Store
 Thumbs.db
+
+# Docker
+*.tar
+*.gz
 
 # Database
 *.db
@@ -28,3 +35,18 @@ Thumbs.db
 # Backups
 *.backup
 *.bak
+
+# Celery
+celerybeat-schedule
+
+# Coverage
+.coverage
+htmlcov/
+
+# PyCharm
+.idea/
+*.iml
+
+# Virtual environment
+venv/
+env/

@@ -25,17 +25,14 @@ def check_inactive_users(days_inactive=30):
         str: Результат выполнения задачи
     """
     cutoff_date = timezone.now() - timedelta(days=days_inactive)
-    inactive_users = User.objects.filter(
-        last_login__lt=cutoff_date,
-        is_active=True
-    )
+    inactive_users = User.objects.filter(last_login__lt=cutoff_date, is_active=True)
 
     count = 0
     for user in inactive_users:
         # Отправляем уведомление пользователю
         try:
-            subject = 'Ваш аккаунт будет заблокирован за неактивность'
-            message = f'''
+            subject = "Ваш аккаунт будет заблокирован за неактивность"
+            message = f"""
             Здравствуйте, {user.first_name or 'пользователь'}!
 
             Ваш аккаунт {user.email} будет заблокирован через 7 дней 
@@ -45,13 +42,13 @@ def check_inactive_users(days_inactive=30):
 
             С уважением,
             Команда LMS
-            '''
+            """
             send_mail(
                 subject,
                 message,
                 settings.DEFAULT_FROM_EMAIL,
                 [user.email],
-                fail_silently=True
+                fail_silently=True,
             )
         except Exception as e:
             print(f"Ошибка отправки уведомления для {user.email}: {str(e)}")
@@ -61,14 +58,13 @@ def check_inactive_users(days_inactive=30):
     # Блокируем крайне неактивных пользователей (более 60 дней)
     extreme_cutoff_date = timezone.now() - timedelta(days=days_inactive + 30)
     extreme_inactive_users = User.objects.filter(
-        last_login__lt=extreme_cutoff_date,
-        is_active=True
+        last_login__lt=extreme_cutoff_date, is_active=True
     )
 
     extreme_count = extreme_inactive_users.update(is_active=False)
 
-    return f'''
+    return f"""
     ✅ Проверка неактивных пользователей завершена:
        - Отправлено предупреждений: {count}
        - Заблокировано пользователей: {extreme_count}
-    '''
+    """

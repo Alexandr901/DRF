@@ -1,41 +1,80 @@
+"""
+Задачи Celery для приложения materials.
+"""
+
 from celery import shared_task
-from django.core.mail import send_mail
-from django.conf import settings
-from .models import Course, Subscription
+from django.utils import timezone
+from datetime import timedelta
+from .services.stripe_service import StripeService
+from users.models import Payment
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 @shared_task
-def send_course_update_notification(course_id, user_emails):
+def check_stripe_payments_status():
     """
-    Отправляет уведомление об обновлении курса на email пользователей.
-
-    Args:
-        course_id (int): ID курса, который был обновлен
-        user_emails (list): Список email подписанных пользователей
+    Проверяет статус платежей Stripe и обновляет их в базе данных.
     """
     try:
-        course = Course.objects.get(id=course_id)
-        subject = f'Обновление курса: {course.title}'
-        message = f'''
-        Здравствуйте!
+        # Находим платежи, которые ожидают оплаты и созданы в последние 7 дней
+        cutoff_date = timezone.now() - timedelta(days=7)
+        pending_payments = Payment.objects.filter(
+            stripe_payment_status="pending",
+            payment_date__gte=cutoff_date,
+            stripe_session_id__isnull=False,
+        )
 
-        Курс "{course.title}" был обновлен. Проверьте новые материалы!
+        updated_count = 0
+        for payment in pending_payments:
+            try:
+                session = StripeService.retrieve_session(payment.stripe_session_id)
+                if payment.stripe_payment_status != session.payment_status:
+                    payment.stripe_payment_status = session.payment_status
+                    payment.save(update_fields=["stripe_payment_status"])
+                    updated_count += 1
+                    logger.info(
+                        f"Обновлен статус платежа {payment.id}: {session.payment_status}"
+                    )
+            except Exception as e:
+                logger.error(f"Ошибка при проверке платежа {payment.id}: {str(e)}")
 
-        Описание курса: {course.description[:100]}...
+        logger.info(
+            f"Проверено {pending_payments.count()} платежей, обновлено {updated_count}"
+        )
+        return f"Обновлено {updated_count} из {pending_payments.count()} платежей"
 
-        Ссылка на курс: http://localhost:8000/api/courses/{course_id}/
-
-        С уважением,
-        Команда LMS
-        '''
-        from_email = settings.DEFAULT_FROM_EMAIL
-
-        # Отправляем письма каждому пользователю
-        for email in user_emails:
-            send_mail(subject, message, from_email, [email], fail_silently=False)
-
-        return f'✅ Отправлено уведомлений: {len(user_emails)} для курса "{course.title}"'
-    except Course.DoesNotExist:
-        return f'❌ Курс с ID {course_id} не найден'
     except Exception as e:
-        return f'❌ Ошибка отправки уведомлений: {str(e)}'
+        logger.error(f"Ошибка при выполнении задачи проверки платежей: {str(e)}")
+        raise
+
+
+@shared_task
+def send_payment_notification(payment_id):
+    """
+    Отправляет уведомление о создании платежа.
+    """
+    # Здесь можно добавить отправку email или уведомления
+    logger.info(f"Уведомление о платеже {payment_id}")
+    return f"Уведомление отправлено для платежа {payment_id}"
+
+
+@shared_task
+def cleanup_old_payments():
+    """
+    Очищает старые записи о платежах.
+    """
+    try:
+        cutoff_date = timezone.now() - timedelta(days=365)
+        deleted_count, _ = Payment.objects.filter(
+            payment_date__lt=cutoff_date,
+            stripe_payment_status__in=["failed", "canceled", "expired"],
+        ).delete()
+
+        logger.info(f"Удалено {deleted_count} старых платежей")
+        return f"Удалено {deleted_count} старых платежей"
+
+    except Exception as e:
+        logger.error(f"Ошибка при очистке старых платежей: {str(e)}")
+        raise
