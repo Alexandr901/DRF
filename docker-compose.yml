@@ -4,19 +4,18 @@ services:
   # PostgreSQL Database
   db:
     image: postgres:15-alpine
-    container_name: lms_db
+    container_name: drf
     restart: always
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./init-db:/docker-entrypoint-initdb.d
     ports:
       - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -56,11 +55,11 @@ services:
       ALLOWED_HOSTS: ${ALLOWED_HOSTS}
 
       # Database
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_HOST: db
-      POSTGRES_PORT: ${POSTGRES_PORT}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: db
+      DB_PORT: ${DB_PORT}
 
       # Stripe
       STRIPE_API_KEY: ${STRIPE_API_KEY}
@@ -80,18 +79,12 @@ services:
       - media_volume:/app/media
     command: >
       sh -c "
-        echo 'Waiting for database...' &&
-        python manage.py wait_for_db &&
         echo 'Running migrations...' &&
         python manage.py migrate &&
         echo 'Collecting static files...' &&
         python manage.py collectstatic --noinput &&
         echo 'Creating superuser...' &&
         python manage.py createsuperuser --noinput || true &&
-        echo 'Creating groups...' &&
-        python manage.py init_groups &&
-        echo 'Loading test data...' &&
-        python manage.py load_test_data &&
         echo 'Starting server...' &&
         python manage.py runserver 0.0.0.0:8000
       "
@@ -115,11 +108,11 @@ services:
       SECRET_KEY: ${SECRET_KEY}
 
       # Database
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_HOST: db
-      POSTGRES_PORT: ${POSTGRES_PORT}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: db
+      DB_PORT: ${DB_PORT}
 
       # Celery
       CELERY_BROKER_URL: redis://redis:6379/0
@@ -148,11 +141,11 @@ services:
       SECRET_KEY: ${SECRET_KEY}
 
       # Database
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_HOST: db
-      POSTGRES_PORT: ${POSTGRES_PORT}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: db
+      DB_PORT: ${DB_PORT}
 
       # Celery
       CELERY_BROKER_URL: redis://redis:6379/0
@@ -160,27 +153,6 @@ services:
     volumes:
       - .:/app
     command: celery -A lms_project beat --loglevel=info
-
-  # Nginx для статических файлов (опционально)
-  nginx:
-    image: nginx:1.25-alpine
-    container_name: lms_nginx
-    restart: always
-    depends_on:
-      - backend
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf:ro
-      - static_volume:/app/staticfiles
-      - media_volume:/app/media
-      - ./ssl:/etc/nginx/ssl:ro
-    healthcheck:
-      test: ["CMD", "nginx", "-t"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
 
 volumes:
   postgres_data:

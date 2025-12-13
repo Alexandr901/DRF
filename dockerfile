@@ -1,5 +1,5 @@
-# Базовый образ Python
-FROM python:3.11-slim-bullseye
+# Базовый образ Python 3.13
+FROM python:3.13-slim-bullseye
 
 # Устанавливаем системные зависимости
 RUN apt-get update && apt-get install -y \
@@ -8,18 +8,18 @@ RUN apt-get update && apt-get install -y \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Устанавливаем Poetry для управления зависимостями
+# Устанавливаем Poetry
 RUN pip install poetry
 
 # Устанавливаем рабочую директорию
 WORKDIR /app
 
-# Копируем файлы зависимостей
-COPY pyproject.toml poetry.lock* ./
+# Копируем файл зависимостей (без poetry.lock)
+COPY pyproject.toml ./
 
 # Устанавливаем зависимости Python
 RUN poetry config virtualenvs.create false \
-    && poetry install --no-interaction --no-ansi
+    && poetry install --no-root
 
 # Копируем остальные файлы проекта
 COPY . .
@@ -33,6 +33,3 @@ USER django
 
 # Открываем порт
 EXPOSE 8000
-
-# Стандартная команда (переопределяется в docker-compose)
-CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
