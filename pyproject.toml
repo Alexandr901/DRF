@@ -1,16 +1,38 @@
-[project]
+[tool.poetry]
 name = "drf"
-version = "0.1.0"
+version = "1.0.0"
 description = ""
-authors = [
-    {name = "Александр Кокарев",email = "kokarev17@gmail.com"}
-]
 readme = "README.md"
-requires-python = ">=3.13"
-dependencies = [
-]
+name = "Александр Кокарев"
+email = "kokarev17@gmail.com"
 
+[tool.poetry.dependencies]
+python = ">=3.13,<3.14"
+Django = "4.2.7"
+djangorestframework = "3.14.0"
+djangorestframework-simplejwt = "5.3.0"
+django-filter = "23.3"
+psycopg2-binary = "2.9.7"
+Pillow = "10.0.1"
+python-dotenv = "1.0.0"
+drf-spectacular = "0.27.1"
+drf-spectacular-sidecar = "2024.4.1"
+stripe = "7.17.0"
+celery = "5.3.4"
+redis = "5.0.1"
+requests = "2.31.0"
+gunicorn = "21.2.0"
+whitenoise = "6.6.0"
+django-cors-headers = "4.3.1"
+
+[tool.poetry.group.dev.dependencies]
+coverage = "7.3.2"
+pytest = "7.4.3"
+pytest-django = "4.7.0"
+django-debug-toolbar = "4.2.0"
+black = "23.12.1"
+flake8 = "6.1.0"
 
 [build-system]
-requires = ["poetry-core>=2.0.0,<3.0.0"]
+requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
