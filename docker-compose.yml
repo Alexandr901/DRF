@@ -4,8 +4,10 @@ services:
   # PostgreSQL Database
   db:
     image: postgres:15-alpine
-    container_name: drf
+    container_name: lms_db
     restart: always
+    env_file:
+      - .env
     environment:
       POSTGRES_DB: ${DB_NAME}
       POSTGRES_USER: ${DB_USER}
@@ -47,19 +49,21 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    env_file:
+      - .env
     environment:
-      # Django settings
+      # Убедимся, что все переменные передаются
       DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE}
       SECRET_KEY: ${SECRET_KEY}
       DEBUG: ${DEBUG}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS}
 
-      # Database
-      DB_NAME: ${DB_NAME}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-      DB_HOST: db
-      DB_PORT: ${DB_PORT}
+      # Database connection
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
 
       # Stripe
       STRIPE_API_KEY: ${STRIPE_API_KEY}
@@ -77,19 +81,27 @@ services:
       - .:/app
       - static_volume:/app/staticfiles
       - media_volume:/app/media
+      - ./logs:/app/logs
     command: >
       sh -c "
-        echo 'Running migrations...' &&
+        echo '=== LMS System Startup ===' &&
+        echo '1. Waiting for database...' &&
+        python manage.py wait_for_db &&
+        echo '2. Running migrations...' &&
         python manage.py migrate &&
-        echo 'Collecting static files...' &&
+        echo '3. Collecting static files...' &&
         python manage.py collectstatic --noinput &&
-        echo 'Creating superuser...' &&
-        python manage.py createsuperuser --noinput || true &&
-        echo 'Starting server...' &&
+        echo '4. Creating superuser if not exists...' &&
+        python manage.py createsuperuser --noinput || echo 'Superuser already exists or not required' &&
+        echo '5. Creating user groups...' &&
+        python manage.py init_groups &&
+        echo '6. Loading test data...' &&
+        python manage.py load_test_data || echo 'Test data already loaded' &&
+        echo '7. Starting Django development server...' &&
         python manage.py runserver 0.0.0.0:8000
       "
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/"]
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health/"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -102,26 +114,24 @@ services:
     depends_on:
       - redis
       - db
+    env_file:
+      - .env
     environment:
-      # Django settings
-      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE}
-      SECRET_KEY: ${SECRET_KEY}
-
-      # Database
-      DB_NAME: ${DB_NAME}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-      DB_HOST: db
-      DB_PORT: ${DB_PORT}
+      # Database connection
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
 
       # Celery
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
     volumes:
       - .:/app
-    command: celery -A lms_project worker --loglevel=info
+    command: celery -A lms_project worker --loglevel=info -E
     healthcheck:
-      test: ["CMD", "celery", "-A", "lms_project", "inspect", "ping"]
+      test: ["CMD-SHELL", "celery -A lms_project inspect ping -d celery@$$HOSTNAME"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -135,24 +145,22 @@ services:
       - redis
       - db
       - celery_worker
+    env_file:
+      - .env
     environment:
-      # Django settings
-      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE}
-      SECRET_KEY: ${SECRET_KEY}
-
-      # Database
-      DB_NAME: ${DB_NAME}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-      DB_HOST: db
-      DB_PORT: ${DB_PORT}
+      # Database connection
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
 
       # Celery
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
     volumes:
       - .:/app
-    command: celery -A lms_project beat --loglevel=info
+    command: celery -A lms_project beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
 
 volumes:
   postgres_data:

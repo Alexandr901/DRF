@@ -1,4 +1,11 @@
+from datetime import datetime
+import socket
+
+from django.conf import settings
+from django.db import connection
+from redis import Redis
 from rest_framework import viewsets, generics, status
+from rest_framework.decorators import api_view
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -437,3 +444,63 @@ __all__ = [
     "LessonRetrieveUpdateDestroyView",
     "SubscriptionAPIView",
 ]
+
+
+@api_view(['GET'])
+def health_check(request):
+    """
+    Health check endpoint для мониторинга состояния системы.
+
+    Проверяет:
+    - Доступность базы данных
+    - Доступность Redis
+    - Статус Celery (опционально)
+    """
+    health_status = {
+        'status': 'healthy',
+        'services': {},
+        'timestamp': datetime.now().isoformat()
+    }
+
+    # Проверка базы данных
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+        health_status['services']['database'] = {
+            'status': 'healthy',
+            'type': 'PostgreSQL'
+        }
+    except Exception as e:
+        health_status['status'] = 'unhealthy'
+        health_status['services']['database'] = {
+            'status': 'unhealthy',
+            'error': str(e)
+        }
+
+    # Проверка Redis
+    try:
+        redis_client = Redis.from_url(settings.CELERY_BROKER_URL)
+        redis_client.ping()
+        health_status['services']['redis'] = {
+            'status': 'healthy',
+            'type': 'Redis'
+        }
+    except Exception as e:
+        health_status['status'] = 'unhealthy'
+        health_status['services']['redis'] = {
+            'status': 'unhealthy',
+            'error': str(e)
+        }
+
+    # Проверка хоста
+    try:
+        hostname = socket.gethostname()
+        health_status['host'] = hostname
+    except Exception as e:
+        health_status['host'] = 'unknown'
+
+    # Возвращаем соответствующий HTTP статус
+    if health_status['status'] == 'healthy':
+        return Response(health_status, status=status.HTTP_200_OK)
+    else:
+        return Response(health_status, status=status.HTTP_503_SERVICE_UNAVAILABLE)

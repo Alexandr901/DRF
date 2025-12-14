@@ -1,32 +1,34 @@
-# Базовый образ Python 3.13
-FROM python:3.13-slim-bullseye
+# Базовый образ Python
+FROM python:3.11-slim-bullseye
 
 # Устанавливаем системные зависимости
 RUN apt-get update && apt-get install -y \
     gcc \
+    g++ \
     postgresql-client \
     curl \
+    libpq-dev \
     && rm -rf /var/lib/apt/lists/*
-
-# Устанавливаем Poetry
-RUN pip install poetry
 
 # Устанавливаем рабочую директорию
 WORKDIR /app
 
-# Копируем файл зависимостей (без poetry.lock)
-COPY pyproject.toml ./
+# Сначала копируем только requirements.txt для кэширования
+COPY requirements.txt .
 
-# Устанавливаем зависимости Python
-RUN poetry config virtualenvs.create false \
-    && poetry install --no-root
+# Устанавливаем Python зависимости
+RUN pip install --upgrade pip && \
+    pip install -r requirements.txt --no-cache-dir
 
 # Копируем остальные файлы проекта
 COPY . .
 
+# Создаем необходимые директории
+RUN mkdir -p staticfiles media
+
 # Создаем пользователя для безопасности
-RUN useradd -m -u 1000 django \
-    && chown -R django:django /app
+RUN adduser --disabled-password --gecos '' django && \
+    chown -R django:django /app
 
 # Переключаемся на непривилегированного пользователя
 USER django

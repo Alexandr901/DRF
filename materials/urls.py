@@ -13,7 +13,7 @@ from .views import (
     CourseViewSet,
     LessonListCreateView,
     LessonRetrieveUpdateDestroyView,
-    SubscriptionAPIView,
+    SubscriptionAPIView, health_check,
 )
 
 # Регистрация ViewSet в роутере (только для курсов)
@@ -32,4 +32,6 @@ urlpatterns = [
     ),
     # Маршрут для подписок
     path("subscriptions/", SubscriptionAPIView.as_view(), name="subscription"),
+    path('health/', health_check, name='health-check'),
 ]
+

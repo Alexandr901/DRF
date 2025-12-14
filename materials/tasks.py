@@ -78,3 +78,7 @@ def cleanup_old_payments():
     except Exception as e:
         logger.error(f"Ошибка при очистке старых платежей: {str(e)}")
         raise
+
+
+def send_course_update_notification():
+    return None
