@@ -84,20 +84,9 @@ services:
       - ./logs:/app/logs
     command: >
       sh -c "
-        echo '=== LMS System Startup ===' &&
-        echo '1. Waiting for database...' &&
-        python manage.py wait_for_db &&
-        echo '2. Running migrations...' &&
+        echo 'Применяем миграции...' &&
         python manage.py migrate &&
-        echo '3. Collecting static files...' &&
-        python manage.py collectstatic --noinput &&
-        echo '4. Creating superuser if not exists...' &&
-        python manage.py createsuperuser --noinput || echo 'Superuser already exists or not required' &&
-        echo '5. Creating user groups...' &&
-        python manage.py init_groups &&
-        echo '6. Loading test data...' &&
-        python manage.py load_test_data || echo 'Test data already loaded' &&
-        echo '7. Starting Django development server...' &&
+        echo 'Запускаем сервер...' &&
         python manage.py runserver 0.0.0.0:8000
       "
     healthcheck:
@@ -109,7 +98,7 @@ services:
   # Celery Worker для асинхронных задач
   celery_worker:
     build: .
-    container_name: lms_celery_worker
+    container_name: DRF_celery_worker
     restart: always
     depends_on:
       - redis
@@ -129,7 +118,7 @@ services:
       CELERY_RESULT_BACKEND: redis://redis:6379/0
     volumes:
       - .:/app
-    command: celery -A lms_project worker --loglevel=info -E
+    command: celery -A DRF worker --loglevel=info -E
     healthcheck:
       test: ["CMD-SHELL", "celery -A lms_project inspect ping -d celery@$$HOSTNAME"]
       interval: 30s
@@ -139,7 +128,7 @@ services:
   # Celery Beat для периодических задач
   celery_beat:
     build: .
-    container_name: lms_celery_beat
+    container_name: DRF_celery_beat
     restart: always
     depends_on:
       - redis
@@ -160,7 +149,7 @@ services:
       CELERY_RESULT_BACKEND: redis://redis:6379/0
     volumes:
       - .:/app
-    command: celery -A lms_project beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    command: celery -A DRF beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
 
 volumes:
   postgres_data:
