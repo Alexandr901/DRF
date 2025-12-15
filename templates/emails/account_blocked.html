@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Аккаунт заблокирован</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: #e74c3c; color: white; padding: 20px; text-align: center; }
+        .warning { background: #fff3cd; border: 1px solid #ffeaa7; padding: 15px; margin: 15px 0; }
+        .button { display: inline-block; padding: 10px 20px; background: #3498db;
+                  color: white; text-decoration: none; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚠️ Ваш аккаунт заблокирован</h1>
+        </div>
+
+        <p>Здравствуйте, {{ user.first_name|default:user.email }}!</p>
+
+        <div class="warning">
+            <p><strong>Ваш аккаунт был заблокирован {{ block_date }}</strong></p>
+            <p>Причина: длительное отсутствие активности (более 30 дней без входа в систему).</p>
+        </div>
+
+        <p>Для восстановления доступа к аккаунту:</p>
+        <ol>
+            <li>Напишите в поддержку по адресу: {{ support_email }}</li>
+            <li>Укажите ваш email: {{ user.email }}</li>
+            <li>Мы восстановим доступ в течение 24 часов</li>
+        </ol>
+
+        <p>
+            <a href="mailto:{{ support_email }}" class="button">
+                Написать в поддержку
+            </a>
+        </p>
+
+        <p>С уважением,<br>Команда поддержки LMS</p>
+    </div>
+</body>
+</html>
