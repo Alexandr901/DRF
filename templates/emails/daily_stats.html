@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Ежедневная статистика</title>
+    <style>
+        body { font-family: Arial, sans-serif; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .header { background: #2c3e50; color: white; padding: 20px; }
+        .stats-table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        .stats-table th, .stats-table td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        .stats-table th { background: #f2f2f2; }
+        .total { font-weight: bold; color: #27ae60; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Ежедневная статистика курсов</h1>
+            <p>Дата: {{ date }}</p>
+        </div>
+
+        <p>Здравствуйте, {{ admin.first_name|default:"Администратор" }}!</p>
+
+        <p>Статистика по курсам на {{ date }}:</p>
+
+        <table class="stats-table">
+            <thead>
+                <tr>
+                    <th>Курс</th>
+                    <th>Количество уроков</th>
+                    <th>Подписчиков</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in stats %}
+                <tr>
+                    <td>{{ stat.title }}</td>
+                    <td>{{ stat.lesson_count }}</td>
+                    <td>{{ stat.subscription_count }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr class="total">
+                    <td>Всего курсов: {{ total_courses }}</td>
+                    <td>Всего уроков: {{ stats|length }}</td>
+                    <td>Всего подписчиков: {{ stats|mapattribute:'subscription_count'|sum }}</td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <p>С уважением,<br>Система автоматических отчетов LMS</p>
+    </div>
+</body>
+</html>
