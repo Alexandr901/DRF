@@ -18,6 +18,7 @@ import os
 from pathlib import Path
 from datetime import timedelta
 from dotenv import load_dotenv
+from socket import gethostname, gethostbyname
 
 # Загрузка переменных окружения
 load_dotenv()
@@ -199,3 +200,39 @@ EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "True") == "True"
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER)
+
+
+# Список разрешенных хостов
+ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '').split(',')
+
+# Если ALLOWED_HOSTS пустой, используем IP сервера
+if not any(ALLOWED_HOSTS):
+    try:
+        # Получаем локальный IP
+        server_ip = gethostbyname(gethostname())
+        ALLOWED_HOSTS = [
+            server_ip,
+            'localhost',
+            '127.0.0.1',
+            '0.0.0.0',
+        ]
+    except:
+        ALLOWED_HOSTS = ['*']  # В крайнем случае разрешаем все
+
+# CSRF настройки для работы по IP
+CSRF_TRUSTED_ORIGINS = [
+    f'http://{host}' for host in ALLOWED_HOSTS
+] + [
+    f'https://{host}' for host in ALLOWED_HOSTS
+]
+
+# CORS настройки
+CORS_ALLOWED_ORIGINS = [
+    f'http://{host}:8000' for host in ALLOWED_HOSTS
+] + [
+    f'http://{host}' for host in ALLOWED_HOSTS
+]
+
+# Настройки для работы через Nginx
+USE_X_FORWARDED_HOST = True
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
