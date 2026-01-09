@@ -126,9 +126,9 @@ jobs:
       postgres:
         image: postgres:15-alpine
         env:
-          POSTGRES_DB: test_lms
-          POSTGRES_USER: test_user
-          POSTGRES_PASSWORD: test_pass
+          POSTGRES_DB: 222
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: python
         options: >-
           --health-cmd pg_isready
           --health-interval 10s
