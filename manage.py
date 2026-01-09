@@ -6,7 +6,14 @@ import sys
 
 def main():
     """Run administrative tasks."""
-    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "lms_project.settings")
+
+    # Определяем настройки для тестирования
+    if 'test' in sys.argv or 'test_coverage' in sys.argv:
+        os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'test_settings')
+        print("✅ Using test settings for testing")
+    else:
+        os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'lms_project.settings')
+
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:
@@ -18,5 +25,5 @@ def main():
     execute_from_command_line(sys.argv)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
