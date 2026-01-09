@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  backend:
+    environment:
+      DEBUG: "False"
+      ALLOWED_HOSTS: "your-domain.com,api.your-domain.com"
+    command: >
+      sh -c "
+        python manage.py migrate &&
+        python manage.py collectstatic --noinput &&
+        gunicorn lms_project.wsgi:application --bind 0.0.0.0:8000 --workers 4 --timeout 120
+      "
+
+  nginx:
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./ssl/fullchain.pem:/etc/nginx/ssl/cert.pem:ro
+      - ./ssl/privkey.pem:/etc/nginx/ssl/key.pem:ro
