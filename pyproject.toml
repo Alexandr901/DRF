@@ -3,8 +3,9 @@ name = "drf"
 version = "1.0.0"
 description = ""
 readme = "README.md"
-name = "Александр Кокарев"
-email = "kokarev17@gmail.com"
+authors = [
+    {name = "Александр Кокарев", email = "kokarev17@gmail.com"}
+]
 
 dependencies = [
     "Django==4.2.7",
