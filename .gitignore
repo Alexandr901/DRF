@@ -1,0 +1,52 @@
+# Django
+*.log
+*.pot
+*.pyc
+__pycache__/
+db.sqlite3
+media/
+staticfiles/
+
+# Environment
+.env
+.venv
+env/
+venv/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+*.tar
+*.gz
+
+# Database
+*.db
+*.sqlite3
+
+# Backups
+*.backup
+*.bak
+
+# Celery
+celerybeat-schedule
+
+# Coverage
+.coverage
+htmlcov/
+
+# PyCharm
+.idea/
+*.iml
+
+# Virtual environment
+venv/
+env/

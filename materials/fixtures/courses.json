@@ -1,0 +1,32 @@
+[
+{
+    "model": "materials.course",
+    "pk": 1,
+    "fields": {
+        "title": "Python для начинающих",
+        "preview": null,
+        "description": "Основы программирования на Python",
+        "owner": 1
+    }
+},
+{
+    "model": "materials.course",
+    "pk": 2,
+    "fields": {
+        "title": "Django Web Framework",
+        "preview": null,
+        "description": "Создание веб-приложений на Django",
+        "owner": 1
+    }
+},
+{
+    "model": "materials.course",
+    "pk": 3,
+    "fields": {
+        "title": "JavaScript и React",
+        "preview": null,
+        "description": "Фронтенд разработка на JavaScript и React",
+        "owner": 2
+    }
+}
+]
