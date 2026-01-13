@@ -1,6 +1,8 @@
 name: Deploy to IP Server
 
-on: [push]
+on:
+  push:
+    branches: [ main ]
 
 jobs:
   deploy:
